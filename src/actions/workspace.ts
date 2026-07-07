@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db"
 import { auth } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
 import bcrypt from "bcryptjs"
 
 export async function signupAction(formData: FormData) {
@@ -19,7 +20,7 @@ export async function signupAction(formData: FormData) {
     return { error: "Email already in use" }
   }
 
-  const passwordHash = await bcrypt.hash(password, 12)
+  const passwordHash = await bcrypt.hash(password, 8)
 
   await prisma.user.create({
     data: {
@@ -30,7 +31,7 @@ export async function signupAction(formData: FormData) {
     },
   })
 
-  return { success: true }
+  redirect("/signin")
 }
 
 export async function createWorkspaceAction(formData: FormData) {

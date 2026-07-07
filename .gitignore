@@ -26,3 +26,9 @@ Thumbs.db
 # Build
 dist/
 build/
+
+# Environment (contains secrets)
+.env
+
+test-logs/
+test-screenshots/

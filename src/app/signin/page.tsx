@@ -8,8 +8,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader2 } from "lucide-react"
-import { signupAction } from "@/actions/workspace"
-import { toast } from "sonner"
 import Link from "next/link"
 
 export default function SignInPage() {
@@ -18,10 +16,11 @@ export default function SignInPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.push("/")
+      router.replace("/")
     }
   }, [status, router])
 
@@ -36,8 +35,21 @@ export default function SignInPage() {
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
-    await signIn("credentials", { email, password, redirect: true, callbackUrl: "/" })
+    setError("")
+
+    const result = await signIn("credentials", {
+      email,
+      password,
+      redirect: false,
+    })
+
     setLoading(false)
+
+    if (result?.error) {
+      setError("Invalid email or password. Please try again.")
+    } else {
+      router.replace("/")
+    }
   }
 
   return (
@@ -76,6 +88,9 @@ export default function SignInPage() {
                 required
               />
             </div>
+            {error && (
+              <p className="text-sm text-destructive">{error}</p>
+            )}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? "Signing in..." : "Sign in"}
             </Button>

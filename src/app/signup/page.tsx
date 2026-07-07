@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader2 } from "lucide-react"
 import { signupAction } from "@/actions/workspace"
-import { toast } from "sonner"
 import Link from "next/link"
 
 export default function SignUpPage() {
@@ -19,6 +18,7 @@ export default function SignUpPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
 
   useEffect(() => {
     if (status === "authenticated") {
@@ -34,26 +34,6 @@ export default function SignUpPage() {
     )
   }
 
-  async function handleSignUp(e: React.FormEvent) {
-    e.preventDefault()
-    setLoading(true)
-
-    const formData = new FormData()
-    formData.set("email", email)
-    formData.set("password", password)
-    formData.set("name", name)
-
-    const result = await signupAction(formData)
-    setLoading(false)
-
-    if (result.error) {
-      toast.error(result.error)
-    } else {
-      toast.success("Account created! You can now sign in.")
-      router.push("/signin")
-    }
-  }
-
   return (
     <div className="flex items-center justify-center min-h-screen bg-muted/30 px-4">
       <Card className="w-full max-w-md">
@@ -67,11 +47,12 @@ export default function SignUpPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSignUp} className="space-y-4">
+          <form action={signupAction} onSubmit={() => setLoading(true)} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
+                name="name"
                 placeholder="Michael"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -82,6 +63,7 @@ export default function SignUpPage() {
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
+                name="email"
                 type="email"
                 placeholder="michael@example.com"
                 value={email}
@@ -93,6 +75,7 @@ export default function SignUpPage() {
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
+                name="password"
                 type="password"
                 placeholder="••••••••"
                 value={password}
@@ -101,6 +84,9 @@ export default function SignUpPage() {
                 minLength={6}
               />
             </div>
+            {error && (
+              <p className="text-sm text-destructive">{error}</p>
+            )}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? "Creating account..." : "Create account"}
             </Button>

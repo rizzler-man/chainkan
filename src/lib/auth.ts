@@ -1,12 +1,11 @@
 import NextAuth from "next-auth"
 import GitHub from "next-auth/providers/github"
 import Credentials from "next-auth/providers/credentials"
-import { PrismaAdapter } from "@auth/prisma-adapter"
 import { prisma } from "./db"
 import bcrypt from "bcryptjs"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: PrismaAdapter(prisma),
+  secret: process.env.AUTH_SECRET,
   session: { strategy: "jwt" },
   pages: {
     signIn: "/signin",
@@ -24,12 +23,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const email = credentials.email as string
         const password = credentials.password as string
 
-        const user = await prisma.user.findUnique({ where: { email } })
-        if (!user || !user.emailVerified) return null
+        try {
+          const user = await prisma.user.findUnique({ where: { email } })
+          if (!user || !user.passwordHash || !user.emailVerified) return null
 
-        // For MVP, we skip password hashing since we use magic link approach
-        // In production, use bcrypt.compare()
-        return user
+          const isValid = await bcrypt.compare(password, user.passwordHash)
+          if (!isValid) return null
+
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            image: user.image,
+          }
+        } catch {
+          return null
+        }
       },
     }),
     ...(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET
@@ -37,7 +46,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       : []),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
       if (user) {
         token.id = user.id
       }
